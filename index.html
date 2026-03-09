@@ -1,0 +1,324 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>TreeVerse | The Botanical Registry</title>
+  
+  <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Outfit:wght@300;400;600&display=swap" rel="stylesheet">
+  
+  <style>
+    :root {
+      --deep-forest: #0b251c;
+      --leaf-bright: #3d8a67;
+      --cream: #fdfaf5;
+      --clay: #a67c52;
+      --glass: rgba(255, 255, 255, 0.85);
+    }
+
+    * { box-sizing: border-box; cursor: default; }
+    
+    body { 
+      margin: 0; 
+      font-family: 'Outfit', sans-serif; 
+      background-color: var(--cream); 
+      color: var(--deep-forest);
+      overflow-x: hidden;
+    }
+
+    /* --- KINETIC LEAF ENGINE --- */
+    #leaf-scene {
+      position: fixed;
+      top: 0; left: 0; width: 100%; height: 100%;
+      pointer-events: none; z-index: 100;
+    }
+
+    .leaf {
+      position: absolute;
+      width: 22px; height: 15px;
+      background: var(--leaf-bright);
+      border-radius: 2px 100% 2px 100%;
+      opacity: 0;
+      filter: drop-shadow(2px 4px 6px rgba(0,0,0,0.1));
+      animation: detailedFall 12s infinite ease-in-out;
+    }
+
+    @keyframes detailedFall {
+      0% { transform: translate(-5vw, -10vh) rotate(0deg) rotateY(0deg); opacity: 0; }
+      15% { opacity: 0.5; }
+      100% { transform: translate(15vw, 105vh) rotate(720deg) rotateY(360deg); opacity: 0; }
+    }
+
+    /* --- HEADER & BRANDING --- */
+    header {
+      padding: 80px 20px 40px 20px;
+      text-align: center;
+      position: relative;
+    }
+
+    .brand-main {
+      font-family: 'DM Serif Display', serif;
+      font-size: clamp(4rem, 15vw, 9rem);
+      line-height: 0.9;
+      margin: 0;
+      color: var(--deep-forest);
+      letter-spacing: -2px;
+    }
+
+    .brand-sub {
+      letter-spacing: 10px;
+      text-transform: uppercase;
+      font-weight: 400;
+      font-size: 0.8rem;
+      margin-top: 15px;
+      color: var(--clay);
+    }
+
+    /* --- STICKY SEARCH DOCK --- */
+    .search-wrapper {
+      width: 100%;
+      display: flex;
+      justify-content: center;
+      margin-bottom: 60px;
+      position: sticky;
+      top: 30px;
+      z-index: 500;
+    }
+
+    .search-dock {
+      background: var(--glass);
+      backdrop-filter: blur(30px);
+      padding: 10px 25px;
+      border-radius: 100px;
+      display: flex;
+      align-items: center;
+      border: 1px solid rgba(166, 124, 82, 0.2);
+      box-shadow: 0 20px 40px rgba(0,0,0,0.05);
+      width: 90%;
+      max-width: 450px;
+      transition: all 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .search-dock input {
+      flex: 1; border: none; background: transparent; padding: 12px;
+      font-family: 'Outfit', sans-serif; font-size: 1.1rem; outline: none;
+    }
+
+    /* --- GALLERY --- */
+    .gallery {
+      max-width: 1300px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+      gap: 60px;
+      padding: 40px;
+    }
+
+    .specimen-card {
+      background: white;
+      padding: 20px;
+      border-radius: 40px 40px 10px 10px;
+      box-shadow: 0 30px 60px rgba(0,0,0,0.03);
+      transition: all 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .specimen-card:hover {
+      transform: translateY(-15px);
+      box-shadow: 0 40px 80px rgba(11, 37, 28, 0.1);
+    }
+
+    .img-wrap {
+      width: 100%;
+      height: 450px;
+      border-radius: 30px 30px 10px 10px;
+      overflow: hidden;
+      background: #f7f7f7;
+    }
+
+    .img-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transition: transform 1.5s ease;
+    }
+
+    .card-meta { padding: 25px 10px; border-top: 1px solid #f0f0f0; margin-top: 10px; }
+    .card-meta h3 { font-family: 'DM Serif Display', serif; font-size: 2rem; margin: 0; }
+    .card-meta p { color: var(--clay); font-weight: 600; font-size: 0.8rem; margin: 5px 0; }
+
+    /* --- MODAL --- */
+    .modal {
+      position: fixed;
+      inset: 0;
+      background: var(--cream);
+      z-index: 2000;
+      display: none;
+      padding: 60px 5%;
+      overflow-y: auto;
+    }
+
+    .modal.active { display: block; }
+    
+    .modal-content {
+      max-width: 1200px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 80px;
+      align-items: center;
+    }
+
+    .close-modal {
+      position: fixed; top: 40px; right: 40px;
+      font-size: 1.2rem; cursor: pointer; border-bottom: 2px solid var(--clay);
+      z-index: 2001; font-weight: 600;
+    }
+
+    @media (max-width: 900px) { .modal-content { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+
+<div id="leaf-scene"></div>
+
+<header>
+  <div class="brand-container">
+    <h1 class="brand-main">TreeVerse</h1>
+    <div class="brand-sub">Campus Specimen Conservatory</div>
+  </div>
+</header>
+
+<div class="search-wrapper">
+  <div class="search-dock">
+    <input type="text" id="searchInput" placeholder="Search Catalog ID (e.g., BMC001)..." onkeyup="handleSearch(event)">
+    <span style="color:var(--clay)">⚲</span>
+  </div>
+</div>
+
+<main class="gallery" id="grid"></main>
+
+<div class="modal" id="modal">
+  <div class="close-modal" onclick="closeModal()">CLOSE ARCHIVE</div>
+  <div class="modal-content" id="modalBody"></div>
+</div>
+
+<script>
+  const trees = [
+    {
+      id: "BMC396",
+      name: "Drumstick Tree",
+      sci: "Moringa oleifera",
+      loc: "South Garden Ward",
+      age: "12 Years",
+      desc: "Commonly known as the 'Miracle Tree.' Its slender branches and tripod-like structure make it a unique visual element in our traditional landscape. Highly valued for its nutritional pods.",
+      img: "https://i.ibb.co/whNWyvHk/IMG-20260306-142714177.jpg" 
+    },
+    {
+      id: "BMC302",
+      name: "Indian Neem",
+      sci: "Azadirachta indica",
+      loc: "Admin Quadrangle",
+      age: "28 Years",
+      desc: "A sprawling evergreen known for its bitter leaves and air-purifying qualities. A primary source of shade in the campus center.",
+      img: "https://i.ibb.co/hRZbvWG1/IMG-20260306-142602520.jpg"
+    },
+    {
+      id: "BMC397",
+      name: "Banyan Tree",
+      sci: "Ficus benghalensis",
+      loc: "East Entrance",
+      age: "52 Years",
+      desc: "The campus sentinel. Its majestic aerial roots have created a secondary forest ecosystem that supports local bird life.",
+      img: "https://i.ibb.co/JRVF7SkY/IMG-20260306-142649065.jpg"
+    },
+    {
+      id: "BMC050",
+      name: "Ashoka Tree",
+      sci: "Saraca asoca",
+      loc: "Library Plaza",
+      age: "15 Years",
+      desc: "An ornamental classic, prized for its beautiful orange-yellow flowers and its association with traditional tranquility.",
+      img: "https://i.ibb.co/rKQPGbkY/IMG-20260306-142815324.jpg"
+    },
+    {
+      id: "BMC044",
+      name: "Peepal Tree",
+      sci: "Ficus religiosa",
+      loc: "Meditation Zone",
+      age: "40 Years",
+      desc: "Recognizable by its heart-shaped leaves that dance in the slightest breeze. It is a keystone species for local biodiversity.",
+      img: "https://i.ibb.co/PGTs4zP5/IMG-20260306-143110657.jpg" 
+    },
+    {
+      id: "BMC310",
+      name: "Gulmohar",
+      sci: "Delonix regia",
+      loc: "Student Wing",
+      age: "18 Years",
+      desc: "Known as the 'Flame of the Forest.' Its vibrant red flowers create a stunning carpet across the campus floor every summer.",
+      img: "https://i.ibb.co/9H61gxMr/IMG-20260306-143141172.jpg"
+    }
+  ];
+
+  /* --- LEAF ENGINE --- */
+  function createLeaf() {
+    const scene = document.getElementById('leaf-scene');
+    const leaf = document.createElement('div');
+    leaf.className = 'leaf';
+    leaf.style.left = Math.random() * 90 + 'vw';
+    leaf.style.top = '-20px';
+    scene.appendChild(leaf);
+    setTimeout(() => leaf.remove(), 12000);
+  }
+  setInterval(createLeaf, 700);
+
+  /* --- RENDER LOGIC --- */
+  const grid = document.getElementById('grid');
+
+  function render(data) {
+    grid.innerHTML = data.map(t => `
+      <div class="specimen-card" onclick="openModal('${t.id}')">
+        <div class="img-wrap"><img src="${t.img}"></div>
+        <div class="card-meta">
+          <p>ID: ${t.id}</p>
+          <h3>${t.name}</h3>
+          <p style="font-style:italic; opacity:0.6;">${t.sci}</p>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  function openModal(id) {
+    const t = trees.find(x => x.id === id);
+    document.getElementById('modalBody').innerHTML = `
+      <div><img src="${t.img}" style="width:100%; border-radius:50px; border:10px solid white; box-shadow:0 30px 60px rgba(0,0,0,0.1);"></div>
+      <div>
+        <span style="color:var(--clay); font-weight:600; letter-spacing:3px;">REGISTRY RECORD</span>
+        <h1 style="font-family:'DM Serif Display'; font-size:4rem; margin:10px 0;">${t.name}</h1>
+        <p style="font-size:1.4rem; font-style:italic; opacity:0.5;">${t.sci}</p>
+        <div style="display:flex; gap:30px; margin:30px 0;">
+          <div><small>LOCATION</small><div style="font-weight:600">${t.loc}</div></div>
+          <div><small>EST. AGE</small><div style="font-weight:600">${t.age}</div></div>
+        </div>
+        <p style="line-height:2; opacity:0.8;">${t.desc}</p>
+        <button onclick="window.print()" style="margin-top:30px; padding:20px 40px; border-radius:100px; border:none; background:var(--deep-forest); color:white; font-weight:bold; cursor:pointer;">PRINT ARCHIVE SHEET</button>
+      </div>
+    `;
+    document.getElementById('modal').classList.add('active');
+    document.body.style.overflow = 'hidden';
+  }
+
+  function closeModal() {
+    document.getElementById('modal').classList.remove('active');
+    document.body.style.overflow = 'auto';
+  }
+
+  function handleSearch(e) {
+    const val = e.target.value.toUpperCase();
+    render(trees.filter(t => t.id.includes(val) || t.name.toUpperCase().includes(val)));
+  }
+
+  render(trees);
+</script>
+</body>
+</html>
